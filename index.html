@@ -1,0 +1,754 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <title>Бронируй — Бронирование столиков в Брянске</title>
+    <!-- Yandex Maps API -->
+    <script src="https://api-maps.yandex.ru/2.1/?apikey=ваш_api_ключ&lang=ru_RU" type="text/javascript"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: #f4f6fa;
+            color: #1e293b;
+            padding-bottom: 20px;
+        }
+
+        .app-container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: #ffffff;
+            min-height: 100vh;
+            box-shadow: 0 0 25px rgba(0,0,0,0.05);
+            position: relative;
+        }
+
+        .screen {
+            display: none;
+            padding: 20px 16px 30px;
+            animation: fadeIn 0.25s ease;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px);}
+            to { opacity: 1; transform: translateY(0);}
+        }
+
+        .welcome-block {
+            background: linear-gradient(135deg, #1f5e3a, #0f3b26);
+            border-radius: 28px;
+            padding: 24px 20px;
+            margin-bottom: 28px;
+            color: white;
+            box-shadow: 0 8px 18px rgba(0,0,0,0.08);
+        }
+        .welcome-block h1 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        .welcome-block p {
+            font-size: 14px;
+            opacity: 0.85;
+            margin-bottom: 12px;
+        }
+        .cashback-tag {
+            background: rgba(255,255,255,0.2);
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .restaurant-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .restaurant-card {
+            background: white;
+            border-radius: 20px;
+            padding: 14px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            border: 1px solid #edf2f7;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .restaurant-card:active {
+            transform: scale(0.98);
+            background: #fef9e3;
+        }
+        .restaurant-info h3 {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+        .restaurant-meta {
+            display: flex;
+            gap: 12px;
+            font-size: 12px;
+            color: #5b6e8c;
+        }
+        .rating {
+            color: #f5b042;
+        }
+        .arrow-icon {
+            font-size: 20px;
+            color: #9aa9c1;
+        }
+
+        .back-button {
+            background: #f1f4f9;
+            border: none;
+            font-size: 15px;
+            padding: 8px 18px;
+            border-radius: 40px;
+            margin-bottom: 20px;
+            font-weight: 500;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .venue-title {
+            font-size: 26px;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+        .venue-address {
+            color: #5e6f8d;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+        .slot-section h3 {
+            font-size: 20px;
+            margin-bottom: 14px;
+            font-weight: 600;
+        }
+        .time-slots {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 28px;
+        }
+        .time-slot {
+            background: #f1f5f9;
+            padding: 9px 16px;
+            border-radius: 60px;
+            font-weight: 500;
+            font-size: 15px;
+            cursor: pointer;
+            border: 1px solid transparent;
+        }
+        .time-slot.selected {
+            background: #1f5e3a;
+            color: white;
+            border-color: #0f3b26;
+        }
+        .duration-picker {
+            background: #ffffff;
+            border-radius: 28px;
+            padding: 16px 20px;
+            margin: 16px 0;
+            border: 1px solid #e9eef3;
+        }
+        .duration-picker label {
+            font-weight: 600;
+            display: block;
+            margin-bottom: 12px;
+        }
+        .duration-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .duration-btn {
+            background: #f1f5f9;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 40px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        .duration-btn.active {
+            background: #1f5e3a;
+            color: white;
+        }
+        .book-action {
+            background: #1f5e3a;
+            border: none;
+            width: 100%;
+            padding: 16px;
+            border-radius: 60px;
+            color: white;
+            font-weight: 700;
+            font-size: 18px;
+            margin-top: 12px;
+            cursor: pointer;
+        }
+        .book-action:active {
+            background: #144c2e;
+            transform: scale(0.97);
+        }
+        .map-container {
+            margin-top: 16px;
+            border-radius: 28px;
+            overflow: hidden;
+            height: 250px;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 20px;
+        }
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+        .toast-msg {
+            position: fixed;
+            bottom: 30px;
+            left: 20px;
+            right: 20px;
+            background: #1e293b;
+            color: white;
+            text-align: center;
+            padding: 12px;
+            border-radius: 60px;
+            font-size: 14px;
+            opacity: 0;
+            transition: 0.2s;
+            pointer-events: none;
+            z-index: 200;
+            max-width: 460px;
+            margin: 0 auto;
+        }
+        .toast-msg.show {
+            opacity: 1;
+            bottom: 40px;
+        }
+        .small-note {
+            font-size: 11px;
+            color: #7f8fa4;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .branch-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 24px;
+        }
+        .branch-card {
+            background: #f8fafc;
+            border-radius: 20px;
+            padding: 16px;
+            border: 1px solid #e2edf7;
+            cursor: pointer;
+        }
+        .branch-card:active { background: #eef2ff; }
+        .branch-name { font-weight: 700; font-size: 17px; }
+        .branch-address { font-size: 13px; color: #4b5e77; margin-top: 6px; }
+        .select-hint {
+            font-size: 14px;
+            background: #fff5e6;
+            padding: 12px;
+            border-radius: 20px;
+            margin: 20px 0;
+            text-align: center;
+            color: #b45309;
+        }
+
+        /* === ТОЧНАЯ КАРТА ЗАЛА (ПО ФАЙЛУ дебри 1.jpg) === */
+        .hall-floorplan {
+            background: #f5efe3;
+            border-radius: 32px;
+            padding: 16px 12px;
+            margin: 16px 0 20px;
+            border: 1px solid #d9c7a7;
+            box-shadow: 0 6px 14px rgba(0,0,0,0.05);
+        }
+        .hall-title {
+            font-weight: 800;
+            font-size: 18px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #2c3e2f;
+            border-left: 4px solid #c9a03d;
+            padding-left: 12px;
+        }
+        .floorplan-svg-container {
+            background: #fffcf5;
+            border-radius: 24px;
+            padding: 12px;
+            box-shadow: inset 0 0 0 1px #ede3d1, 0 4px 12px rgba(0,0,0,0.05);
+            overflow-x: auto;
+        }
+        .floorplan-svg {
+            width: 100%;
+            height: auto;
+            display: block;
+            border-radius: 20px;
+            cursor: pointer;
+        }
+        .table-clickable {
+            cursor: pointer;
+            transition: all 0.1s ease;
+        }
+        .table-clickable:hover {
+            filter: drop-shadow(0 0 6px rgba(0,0,0,0.3));
+        }
+        .table-clickable.selected-table-svg {
+            filter: drop-shadow(0 0 10px #f5b042);
+            stroke: #1f5e3a;
+            stroke-width: 3;
+        }
+        .legend-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 16px;
+            font-size: 10px;
+            background: #fcf6ea;
+            padding: 8px 12px;
+            border-radius: 28px;
+            justify-content: space-between;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .legend-color {
+            width: 18px;
+            height: 12px;
+            border-radius: 4px;
+        }
+        .selected-table-info {
+            background: #eef3ea;
+            border-radius: 24px;
+            padding: 10px 14px;
+            margin: 12px 0 8px;
+            font-size: 13px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .clear-table-btn {
+            background: none;
+            border: none;
+            color: #b45309;
+            font-weight: 600;
+            font-size: 12px;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+        .table-tip {
+            font-size: 11px;
+            color: #ad8b58;
+            text-align: center;
+            margin-top: 8px;
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <!-- ГЛАВНЫЙ ЭКРАН -->
+    <div id="mainScreen" class="screen active">
+        <div class="welcome-block">
+            <h1>Добрый вечер 👋</h1>
+            <p>Читай как есть и теперь будете</p>
+            <div class="cashback-tag">Дешевле и купить уже нечего, а вот пошлеть всё останется<br>Отправляй счет в приложении и получи кэшбэк до 5%</div>
+        </div>
+        <h2 style="margin-bottom: 14px; font-size: 20px;">🍽 Рестораны Брянска</h2>
+        <div class="restaurant-list" id="restaurantList"></div>
+        <div class="small-note">* Нажми на ресторан, чтобы выбрать время и забронировать</div>
+    </div>
+
+    <!-- ЭКРАН ВЫБОРА ФИЛИАЛА -->
+    <div id="branchScreen" class="screen">
+        <button class="back-button" id="backFromBranchBtn">← На главную</button>
+        <div class="select-hint" id="branchHint">ВЫБЕРИТЕ ЗАВЕДЕНИЕ ДЛЯ ЗАКАЗА</div>
+        <div class="branch-list" id="branchListContainer"></div>
+    </div>
+
+    <!-- ЭКРАН БРОНИРОВАНИЯ -->
+    <div id="venueScreen" class="screen">
+        <button class="back-button" id="backToMainFromVenueBtn">← На главную</button>
+        <div class="venue-header">
+            <div class="venue-title" id="venueName">Ресторан</div>
+            <div class="venue-address" id="venueAddress">Адрес</div>
+        </div>
+
+        <!-- ТОЧНЫЙ ПЛАН ЗАЛА ПО ВАШЕМУ ФАЙЛУ (только для Дебри) -->
+        <div id="hallDetailedContainer" style="display: none;" class="hall-floorplan">
+            <div class="hall-title">🗺️ План зала ресторана «Дебри» (точная рассадка)</div>
+            <div class="floorplan-svg-container">
+                <svg class="floorplan-svg" viewBox="0 0 700 500" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Стены и фон -->
+                    <rect x="10" y="10" width="680" height="480" rx="28" fill="#fdf7ed" stroke="#b7a07e" stroke-width="2.5" stroke-dasharray="8 4"/>
+                    
+                    <!-- Большие панорамные окна (верхняя стена) -->
+                    <rect x="30" y="18" width="150" height="38" rx="10" fill="#d4e6f5" stroke="#5a7d9a" stroke-width="1.8" />
+                    <text x="105" y="42" font-size="9" fill="#2c5a7a" text-anchor="middle" font-weight="bold">ОКНО</text>
+                    <rect x="210" y="18" width="170" height="38" rx="10" fill="#d4e6f5" stroke="#5a7d9a" stroke-width="1.8" />
+                    <text x="295" y="42" font-size="9" fill="#2c5a7a" text-anchor="middle" font-weight="bold">ПАНОРАМНОЕ ОКНО</text>
+                    <rect x="420" y="18" width="150" height="38" rx="10" fill="#d4e6f5" stroke="#5a7d9a" stroke-width="1.8" />
+                    <text x="495" y="42" font-size="9" fill="#2c5a7a" text-anchor="middle" font-weight="bold">ОКНО</text>
+                    
+                    <!-- СЦЕНА / БАЛКОН (слева) -->
+                    <rect x="20" y="80" width="120" height="80" rx="14" fill="#f1e2cc" stroke="#c2a15b" stroke-width="2" />
+                    <text x="80" y="112" font-size="11" font-weight="bold" fill="#a06e2c" text-anchor="middle">🎤 СЦЕНА</text>
+                    <text x="80" y="130" font-size="8" fill="#8b6942" text-anchor="middle">балкон / выступления</text>
+                    
+                    <!-- БАРНАЯ СТОЙКА (справа) -->
+                    <rect x="540" y="100" width="130" height="65" rx="16" fill="#d9cfb0" stroke="#b98f48" stroke-width="2" />
+                    <text x="605" y="130" font-size="12" font-weight="bold" fill="#5a3e1f" text-anchor="middle">🍸 БАР</text>
+                    <text x="605" y="148" font-size="8" fill="#7e5e32" text-anchor="middle">VIP стойка</text>
+                    
+                    <!-- ВИП-ЗОНА (левый нижний угол) -->
+                    <rect x="30" y="210" width="110" height="80" rx="18" fill="#eadbbf" stroke="#c2a15b" stroke-width="1.8" stroke-dasharray="5 3"/>
+                    <text x="85" y="242" font-size="10" font-weight="bold" fill="#866633" text-anchor="middle">VIP ЛОЖА</text>
+                    <text x="85" y="260" font-size="8" fill="#9b7646" text-anchor="middle">диванная зона</text>
+                    
+                    <!-- ТЕРРАСА / ВЫХОД (правый нижний угол) -->
+                    <path d="M590 380 L680 380 L680 470 L590 470 Z" fill="#dbcaa3" stroke="#b68b40" stroke-width="1.8" />
+                    <text x="635" y="418" font-size="10" fill="#5c451f" text-anchor="middle">🌿 Терраса</text>
+                    <text x="635" y="436" font-size="8" fill="#7b623a" text-anchor="middle">(выход)</text>
+                    
+                    <!-- ============ СТОЛИКИ (точное расположение по вашему файлу) ============ -->
+                    <!-- Верхний ряд у окон: Столы 1, 2, 3, 4 -->
+                    <circle cx="130" cy="190" r="18" fill="#f3e5cd" stroke="#7f6139" stroke-width="2" class="table-clickable" data-table="1"/>
+                    <text x="130" y="194" font-size="9" fill="#4c351a" text-anchor="middle" font-weight="bold">Ст.1</text>
+                    
+                    <circle cx="210" cy="190" r="18" fill="#f3e5cd" stroke="#7f6139" stroke-width="2" class="table-clickable" data-table="2"/>
+                    <text x="210" y="194" font-size="9" fill="#4c351a" text-anchor="middle" font-weight="bold">Ст.2</text>
+                    
+                    <circle cx="290" cy="190" r="18" fill="#f3e5cd" stroke="#7f6139" stroke-width="2" class="table-clickable" data-table="3"/>
+                    <text x="290" y="194" font-size="9" fill="#4c351a" text-anchor="middle" font-weight="bold">Ст.3</text>
+                    
+                    <circle cx="370" cy="190" r="18" fill="#f3e5cd" stroke="#7f6139" stroke-width="2" class="table-clickable" data-table="4"/>
+                    <text x="370" y="194" font-size="9" fill="#4c351a" text-anchor="middle" font-weight="bold">Ст.4</text>
+                    
+                    <!-- Центральные столы 5, 6, 7, 8 (в центре зала) -->
+                    <circle cx="170" cy="270" r="20" fill="#f3e5cd" stroke="#7f6139" stroke-width="2" class="table-clickable" data-table="5"/>
+                    <text x="170" y="275" font-size="10" fill="#4c351a" text-anchor="middle" font-weight="bold">Ст.5</text>
+                    
+                    <circle cx="260" cy="270" r="20" fill="#f3e5cd" stroke="#7f6139" stroke-width="2" class="table-clickable" data-table="6"/>
+                    <text x="260" y="275" font-size="10" fill="#4c351a" text-anchor="middle" font-weight="bold">Ст.6</text>
+                    
+                    <circle cx="350" cy="270" r="20" fill="#f3e5cd" stroke="#7f6139" stroke-width="2" class="table-clickable" data-table="7"/>
+                    <text x="350" y="275" font-size="10" fill="#4c351a" text-anchor="middle" font-weight="bold">Ст.7</text>
+                    
+                    <circle cx="440" cy="270" r="20" fill="#f3e5cd" stroke="#7f6139" stroke-width="2" class="table-clickable" data-table="8"/>
+                    <text x="440" y="275" font-size="10" fill="#4c351a" text-anchor="middle" font-weight="bold">Ст.8</text>
+                    
+                    <!-- Столы у бара: 9, 10 -->
+                    <rect x="520" y="220" width="50" height="45" rx="12" fill="#f3e5cd" stroke="#7f6139" stroke-width="2" class="table-clickable" data-table="9"/>
+                    <text x="545" y="246" font-size="9" fill="#4c351a" text-anchor="middle" font-weight="bold">Ст.9</text>
+                    
+                    <rect x="520" y="280" width="50" height="45" rx="12" fill="#f3e5cd" stroke="#7f6139" stroke-width="2" class="table-clickable" data-table="10"/>
+                    <text x="545" y="306" font-size="9" fill="#4c351a" text-anchor="middle" font-weight="bold">Ст.10</text>
+                    
+                    <!-- Нижний ряд (у дальней стены): Столы 11, 12, 13, 14 -->
+                    <circle cx="130" cy="380" r="18" fill="#f3e5cd" stroke="#7f6139" stroke-width="2" class="table-clickable" data-table="11"/>
+                    <text x="130" y="384" font-size="9" fill="#4c351a" text-anchor="middle" font-weight="bold">Ст.11</text>
+                    
+                    <circle cx="210" cy="380" r="18" fill="#f3e5cd" stroke="#7f6139" stroke-width="2" class="table-clickable" data-table="12"/>
+                    <text x="210" y="384" font-size="9" fill="#4c351a" text-anchor="middle" font-weight="bold">Ст.12</text>
+                    
+                    <circle cx="290" cy="380" r="18" fill="#f3e5cd" stroke="#7f6139" stroke-width="2" class="table-clickable" data-table="13"/>
+                    <text x="290" y="384" font-size="9" fill="#4c351a" text-anchor="middle" font-weight="bold">Ст.13</text>
+                    
+                    <circle cx="370" cy="380" r="18" fill="#f3e5cd" stroke="#7f6139" stroke-width="2" class="table-clickable" data-table="14"/>
+                    <text x="370" y="384" font-size="9" fill="#4c351a" text-anchor="middle" font-weight="bold">Ст.14</text>
+                    
+                    <!-- Уютные диваны / угловые места: Столы 15, 16 (по краям) -->
+                    <rect x="160" y="430" width="70" height="40" rx="14" fill="#f3e5cd" stroke="#7f6139" stroke-width="2" class="table-clickable" data-table="15"/>
+                    <text x="195" y="454" font-size="9" fill="#4c351a" text-anchor="middle" font-weight="bold">Ст.15</text>
+                    
+                    <rect x="380" y="430" width="70" height="40" rx="14" fill="#f3e5cd" stroke="#7f6139" stroke-width="2" class="table-clickable" data-table="16"/>
+                    <text x="415" y="454" font-size="9" fill="#4c351a" text-anchor="middle" font-weight="bold">Ст.16</text>
+                    
+                    <!-- Доп. информационные метки на карте -->
+                    <text x="650" y="60" font-size="8" fill="#b98f48" text-anchor="middle">🚻 WC</text>
+                    <rect x="630" y="50" width="40" height="20" rx="6" fill="#e8ddc5" stroke="#c2a15b" stroke-width="1" />
+                </svg>
+            </div>
+            <div class="legend-items">
+                <div class="legend-item"><div class="legend-color" style="background:#d4e6f5;"></div><span>Окна</span></div>
+                <div class="legend-item"><div class="legend-color" style="background:#f1e2cc;"></div><span>Сцена / Балкон</span></div>
+                <div class="legend-item"><div class="legend-color" style="background:#d9cfb0;"></div><span>Барная стойка</span></div>
+                <div class="legend-item"><div class="legend-color" style="background:#eadbbf;"></div><span>VIP зона</span></div>
+                <div class="legend-item"><div class="legend-color" style="background:#f3e5cd; border:1px solid #7f6139;"></div><span>Столики (кликабельные)</span></div>
+                <div class="legend-item"><div class="legend-color" style="background:#dbcaa3;"></div><span>Терраса/выход</span></div>
+            </div>
+            <div class="selected-table-info" id="selectedTableInfo" style="display: none;">
+                <span>🍽️ Выбран столик: <strong id="selectedTableNumber"></strong></span>
+                <button class="clear-table-btn" id="clearTableBtn">Сменить столик</button>
+            </div>
+            <div class="table-tip">💡 Нажмите на любой столик на плане — он подсветится, и вы сможете забронировать именно это место</div>
+        </div>
+        
+        <div class="slot-section">
+            <h3>📅 Доступное время</h3>
+            <div class="time-slots" id="timeSlotsContainer"></div>
+        </div>
+        <div class="duration-picker">
+            <label>⏱ Длительность бронирования</label>
+            <div class="duration-buttons" id="durationButtons">
+                <button data-hours="1" class="duration-btn">1 час</button>
+                <button data-hours="2" class="duration-btn">2 часа</button>
+                <button data-hours="3" class="duration-btn">3 часа</button>
+                <button data-hours="5" class="duration-btn">5 часов</button>
+            </div>
+        </div>
+        <div class="map-container">
+            <div id="map"></div>
+        </div>
+        <button class="book-action" id="confirmBookBtn">📌 Забронировать</button>
+        <div class="small-note">* После бронирования вы получите подтверждение</div>
+    </div>
+
+    <div id="toastMsg" class="toast-msg">✨ Столик забронирован!</div>
+</div>
+
+<script>
+    // ---------- ДАННЫЕ РЕСТОРАНОВ ----------
+    const singleRestaurants = [
+        { id: "debri", name: "Дебри", address: "ул. Красноармейская, 45", lat: 53.2429, lon: 34.3653, rating: "4.7 ★" },
+        { id: "fabrika", name: "ФАБРИКА", address: "пр-т Ленина, 72", lat: 53.2450, lon: 34.3710, rating: "4.5 ★" },
+        { id: "sibir", name: "Сибирь", address: "ул. Фокина, 18", lat: 53.2485, lon: 34.3772, rating: "4.6 ★" },
+        { id: "italyantsy", name: "Итальянцы", address: "Бульвар Гагарина, 11", lat: 53.2550, lon: 34.3820, rating: "4.8 ★" },
+        { id: "wineconn", name: "Вайн Коннекшн", address: "ул. Калинина, 29", lat: 53.2601, lon: 34.3903, rating: "4.4 ★" },
+        { id: "terki", name: "Терки", address: "ул. Горького, 7", lat: 53.2523, lon: 34.3688, rating: "4.3 ★" },
+        { id: "ikra", name: "Икра", address: "Советская ул., 102", lat: 53.2580, lon: 34.3765, rating: "4.7 ★" },
+        { id: "kioto", name: "Киото", address: "ул. Бежицкая, 24", lat: 53.2670, lon: 34.3950, rating: "4.5 ★" },
+        { id: "pontile", name: "Понтиле", address: "пр-т Московский, 58", lat: 53.2475, lon: 34.3605, rating: "4.2 ★" },
+        { id: "zeleniy", name: "Зеленый", address: "ул. Литейная, 3", lat: 53.2405, lon: 34.3588, rating: "4.6 ★" }
+    ];
+    
+    const chachaBranches = [
+        { id: "chacha1", name: "Ресторан Чача", address: "Орловская ул., 1", lat: 53.2365, lon: 34.3520 },
+        { id: "chacha2", name: "Ресторан Чача", address: "Войстроченко ул., 1", lat: 53.2440, lon: 34.3690 },
+        { id: "chacha3", name: "Ресторан Чача", address: "Октябрьская ул., 114", lat: 53.2510, lon: 34.3832 },
+        { id: "chacha4", name: "Ресторан Чача", address: "Дзержинского ул., 5", lat: 53.2575, lon: 34.3745 }
+    ];
+    
+    const chesterBranches = [
+        { id: "chester1", name: "Честер", address: "Объездная ул., 32", lat: 53.2700, lon: 34.4020 },
+        { id: "chester2", name: "Честер", address: "Бежицкий р-н, ул. Комсомольская, 12", lat: 53.2850, lon: 34.4150 },
+        { id: "chester3", name: "Честер", address: "пр. Станке Димитрова, 106а", lat: 53.2780, lon: 34.3880 }
+    ];
+    
+    const mainRestaurantsList = [
+        ...singleRestaurants,
+        { id: "chacha_network", name: "Чача", isNetwork: true, networkType: "chacha", address: "несколько филиалов", rating: "4.6 ★" },
+        { id: "chester_network", name: "Честер", isNetwork: true, networkType: "chester", address: "3 ресторана", rating: "4.5 ★" }
+    ];
+    
+    let currentReservationVenue = null;
+    let selectedTimeSlot = null;
+    let selectedDurationHours = 1;
+    let mapInstance = null;
+    let placemark = null;
+    let selectedTableId = null;
+    
+    function showToast(msg) {
+        const toast = document.getElementById('toastMsg');
+        toast.innerText = msg;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+    
+    function initMap(lat, lon, title) {
+        if (!window.ymaps) return;
+        if (mapInstance) {
+            mapInstance.setCenter([lat, lon], 16);
+            if (placemark) placemark.geometry.setCoordinates([lat, lon]);
+            else { placemark = new ymaps.Placemark([lat, lon], { balloonContent: title }, { preset: 'islands#greenIcon' }); mapInstance.geoObjects.add(placemark); }
+        } else {
+            mapInstance = new ymaps.Map("map", { center: [lat, lon], zoom: 16, controls: ['zoomControl'] });
+            placemark = new ymaps.Placemark([lat, lon], { balloonContent: title }, { preset: 'islands#greenIcon' });
+            mapInstance.geoObjects.add(placemark);
+        }
+    }
+    
+    function getTimeSlots() { return ["18:00", "19:30", "20:00", "20:30", "21:30", "22:00", "22:30", "23:30"]; }
+    
+    function setupHallSelection() {
+        const tables = document.querySelectorAll('.table-clickable');
+        tables.forEach(el => {
+            el.removeEventListener('click', el._listener);
+            const handler = (e) => {
+                e.stopPropagation();
+                const tableNum = el.getAttribute('data-table');
+                if (!tableNum) return;
+                document.querySelectorAll('.table-clickable').forEach(t => t.classList.remove('selected-table-svg'));
+                el.classList.add('selected-table-svg');
+                selectedTableId = tableNum;
+                const infoDiv = document.getElementById('selectedTableInfo');
+                const spanNum = document.getElementById('selectedTableNumber');
+                if (spanNum) spanNum.innerText = tableNum;
+                if (infoDiv) infoDiv.style.display = 'flex';
+                showToast(`🍽️ Выбран столик №${tableNum}`);
+            };
+            el.addEventListener('click', handler);
+            el._listener = handler;
+        });
+        
+        const clearBtn = document.getElementById('clearTableBtn');
+        if (clearBtn) {
+            clearBtn.onclick = () => {
+                selectedTableId = null;
+                document.querySelectorAll('.table-clickable').forEach(t => t.classList.remove('selected-table-svg'));
+                document.getElementById('selectedTableInfo').style.display = 'none';
+                showToast('Столик не выбран, выберите любой на плане');
+            };
+        }
+    }
+    
+    function showDetailedHall(venueId) {
+        const container = document.getElementById('hallDetailedContainer');
+        if (!container) return;
+        if (venueId === 'debri') {
+            container.style.display = 'block';
+            setTimeout(() => { setupHallSelection(); }, 50);
+            if (selectedTableId) {
+                const matched = document.querySelector(`.table-clickable[data-table="${selectedTableId}"]`);
+                if (matched) matched.classList.add('selected-table-svg');
+                const infoDiv = document.getElementById('selectedTableInfo');
+                const spanNum = document.getElementById('selectedTableNumber');
+                if (spanNum && selectedTableId) spanNum.innerText = selectedTableId;
+                if (infoDiv && selectedTableId) infoDiv.style.display = 'flex';
+            } else {
+                document.getElementById('selectedTableInfo').style.display = 'none';
+            }
+        } else {
+            container.style.display = 'none';
+            selectedTableId = null;
+        }
+    }
+    
+    function openBookingScreen(venue) {
+        currentReservationVenue = venue;
+        document.getElementById('venueName').innerText = venue.name;
+        document.getElementById('venueAddress').innerText = venue.address;
+        const slots = getTimeSlots();
+        const container = document.getElementById('timeSlotsContainer');
+        container.innerHTML = '';
+        selectedTimeSlot = null;
+        slots.forEach(slot => {
+            const btn = document.createElement('div');
+            btn.className = 'time-slot';
+            btn.innerText = slot;
+            btn.onclick = () => {
+                document.querySelectorAll('.time-slot').forEach(el => el.classList.remove('selected'));
+                btn.classList.add('selected');
+                selectedTimeSlot = slot;
+            };
+            container.appendChild(btn);
+        });
+        selectedDurationHours = 1;
+        document.querySelectorAll('.duration-btn').forEach(btn => {
+            btn.classList.remove('active');
+            if (btn.getAttribute('data-hours') == '1') btn.classList.add('active');
+        });
+        selectedTableId = null;
+        showDetailedHall(venue.id);
+        if (window.ymaps) initMap(venue.lat, venue.lon, venue.name);
+        else { const checkMap = setInterval(() => { if (window.ymaps) { initMap(venue.lat, venue.lon, venue.name); clearInterval(checkMap); } }, 300); }
+        document.getElementById('mainScreen').classList.remove('active');
+        document.getElementById('branchScreen').classList.remove('active');
+        document.getElementById('venueScreen').classList.add('active');
+    }
+    
+    function openBranchScreen(networkType) {
+        let branches = [], title = "";
+        if (networkType === "chacha") { branches = chachaBranches; title = "Рестораны Чача"; }
+        else if (networkType === "chester") { branches = chesterBranches; title = "Честер"; }
+        const branchContainer = document.getElementById('branchListContainer');
+        branchContainer.innerHTML = '';
+        branches.forEach(branch => {
+            const branchCard = document.createElement('div');
+            branchCard.className = 'branch-card';
+            branchCard.innerHTML = `<div class="branch-name">${branch.name}</div><div class="branch-address">${branch.address}</div>`;
+            branchCard.addEventListener('click', () => { openBookingScreen({ id: branch.id, name: branch.name, address: branch.address, lat: branch.lat, lon: branch.lon }); });
+            branchContainer.appendChild(branchCard);
+        });
+        document.getElementById('branchHint').innerHTML = `ВЫБЕРИТЕ ЗАВЕДЕНИЕ ДЛЯ ЗАКАЗА — ${title}`;
+        document.getElementById('mainScreen').classList.remove('active');
+        document.getElementById('venueScreen').classList.remove('active');
+        document.getElementById('branchScreen').classList.add('active');
+    }
+    
+    function renderMainList() {
+        const container = document.getElementById('restaurantList');
+        container.innerHTML = '';
+        mainRestaurantsList.forEach(item => {
+            const card = document.createElement('div');
+            card.className = 'restaurant-card';
+            card.innerHTML = `<div><h3>${escapeHtml(item.name)}</h3><div class="restaurant-meta"><span>${escapeHtml(item.address)}</span>${item.rating ? `<span class="rating">${item.rating}</span>` : ''}</div></div><div class="arrow-icon">→</div>`;
+            card.addEventListener('click', () => {
+                if (item.isNetwork) { if (item.networkType === "chacha") openBranchScreen("chacha"); else if (item.networkType === "chester") openBranchScreen("chester"); }
+                else { openBookingScreen({ id: item.id, name: item.name, address: item.address, lat: item.lat, lon: item.lon }); }
+            });
+            container.appendChild(card);
+        });
+    }
+    
+    function backToMain() {
+        document.getElementById('venueScreen').classList.remove('active');
+        document.getElementById('branchScreen').classList.remove('active');
+        document.getElementById('mainScreen').classList.add('active');
+        currentReservationVenue = null; selectedTimeSlot = null; selectedTableId = null;
+    }
+    
+    function confirmBooking() {
+        if (!currentReservationVenue) { showToast("Ошибка: выберите ресторан"); return; }
+        if (!selectedTimeSlot) { showToast("⏰ Выберите время бронирования"); return; }
+        if (currentReservationVenue.id === 'debri' && !selectedTableId) { showToast("🍽️ Пожалуйста, выберите столик на плане зала (нажмите на любой стол)"); return; }
+        let durationText = selectedDurationHours === 1 ? "1 час" : (selectedDurationHours === 2 ? "2 часа" : (selectedDurationHours === 3 ? "3 часа" : `${selectedDurationHours} часов`));
+        let tableMsg = (currentReservationVenue.id === 'debri' && selectedTableId) ? `, столик №${selectedTableId}` : "";
+        showToast(`✅ Забронировано в ${currentReservationVenue.name}${tableMsg} на ${selectedTimeSlot}, длительность: ${durationText}.`);
+    }
+    
+    function setupDuration() {
+        document.querySelectorAll('.duration-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.duration-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                selectedDurationHours = parseInt(btn.getAttribute('data-hours'), 10);
+            });
+        });
+    }
+    
+    function escapeHtml(str) { return str.replace(/[&<>]/g, function(m){ if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+    
+    window.onload = () => {
+        renderMainList();
+        setupDuration();
+        document.getElementById('backToMainFromVenueBtn').addEventListener('click', backToMain);
+        document.getElementById('backFromBranchBtn').addEventListener('click', backToMain);
+        document.getElementById('confirmBookBtn').addEventListener('click', confirmBooking);
+        setTimeout(() => { if (!window.ymaps && document.getElementById('map')) document.getElementById('map').innerHTML = '<div style="background:#eef2f6; height:100%; display:flex; align-items:center; justify-content:center;">📍 Карта загрузится при подключении API</div>'; }, 1000);
+    };
+</script>
+</body>
+</html>
